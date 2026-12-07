@@ -1,0 +1,56 @@
+# Six-farm benchmark metadata & chronological split protocol (Section 3.1 & Table 2)
+dataset_reference:
+  name: "State Grid Renewable Energy Generation Forecasting Competition Dataset"
+  citation: "Chen Y, Xu J. Solar and wind power data from the Chinese State Grid Renewable Energy Generation Forecasting Competition. Scientific Data, 2022, 9: 577."
+  doi: "10.1038/s41597-022-01696-6"
+  time_span: "2019-01-01 to 2020-12-31"
+  resolution: "15 min"
+
+chronological_splits:
+  primary_autumn_winter:
+    train_ratio: 0.70        # 2019-01-01 to 2020-05-26
+    validation_ratio: 0.15   # 2020-05-27 to 2020-09-13
+    test_ratio: 0.15         # 2020-09-14 to 2020-12-31
+  cross_seasonal_spring_summer:
+    train: "2019-01-01 to 2019-12-31"
+    validation: "2020-01-01 to 2020-03-31"
+    test: "2020-04-01 to 2020-06-30"
+
+wind_farms:
+  WF1:
+    role: primary_evaluation
+    capacity_mw: 99.0
+    verified_hub_height_known: true
+    reference_height_m: 50.0
+    wind_levels: ["10", "30", "50", "Hub"]
+  WF2:
+    role: primary_evaluation
+    capacity_mw: 200.0
+    verified_hub_height_known: true
+    reference_height_m: 50.0
+    wind_levels: ["10", "30", "50", "Hub"]
+  WF3:
+    role: zero_retuning_transfer
+    capacity_mw: 99.0
+    verified_hub_height_known: false   # Uses dimensionless log-ratio shear proxy ln(v_hub / v_ref)
+    reference_height_m: 50.0
+    wind_levels: ["10", "30", "50", "Hub"]
+  WF4:
+    role: zero_retuning_transfer
+    capacity_mw: 66.0
+    verified_hub_height_known: false
+    reference_height_m: 50.0
+    wind_levels: ["10", "30", "50", "Hub"]
+  WF5:
+    role: zero_retuning_transfer_severe_missing
+    capacity_mw: 36.0
+    verified_hub_height_known: false
+    reference_height_m: 50.0
+    wind_levels: ["10", "30", "50", "Hub"]
+    note: "Severe multi-height anemometer missingness (test G3 valid 39.78%, G5 valid 53.15%)"
+  WF6:
+    role: zero_retuning_transfer
+    capacity_mw: 96.0
+    verified_hub_height_known: false
+    reference_height_m: 50.0
+    wind_levels: ["10", "30", "50", "Hub"]

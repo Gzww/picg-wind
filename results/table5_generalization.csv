@@ -1,0 +1,7 @@
+evaluation_dimension,farm,proposed_feasible,scalar_fixed_feasible,imp_overall_pct,imp_normal_pct,imp_high_vol_pct,imp_extreme_pct,sensor_note
+CrossSeasonalRetraining,WF1,5/5,4/5,+2.46*,+5.28*,+1.27*,+1.16*,Normal
+CrossSeasonalRetraining,WF2,5/5,5/5,+2.24*,+1.60*,+2.61*,+2.74*,Normal
+ZeroRetuningCrossFarmTransfer,WF3,5/5,3/5,+1.60*,+2.96*,+0.68*,+0.61,HubHeightUnknown_LogRatioProxy
+ZeroRetuningCrossFarmTransfer,WF4,5/5,3/5,+2.40*,+3.86*,+1.45*,+1.36*,HubHeightUnknown_LogRatioProxy
+ZeroRetuningCrossFarmTransfer,WF5,5/5,5/5,+2.09*,+4.21*,+0.89*,+1.31*,SevereMissing_G3_39.78pct_G5_53.15pct
+ZeroRetuningCrossFarmTransfer,WF6,4/5,1/5,+2.47*,+4.06*,+0.60,+0.62,1SeedSafeZeroWeightFallback

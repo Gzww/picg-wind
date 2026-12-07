@@ -1,0 +1,63 @@
+# Default hyperparameter configuration matching Sections 2.2-2.5 & Section 3.1
+sampling:
+  resolution_minutes: 15
+  history_steps_L: 24                # 6 h causal lookback window [t-L+1, t]
+  g1_rolling_steps: [4, 8]           # 1 h and 2 h trailing windows
+  min_valid_wind_speed_mps: 0.5      # Calm-wind ratio/CV singularity floor v_min
+  max_valid_power_pu: 1.05           # Physical over-range cutoff
+  freeze_consecutive_steps: 16       # Causal sequential constant-value detector
+
+scenarios:
+  high_volatility_quantile: 0.90     # tau_90 fitted on training partition only
+  extreme_ramp_quantile: 0.95        # tau_95 fitted on training partition only
+
+twin_trees:                          # Plane III front-end (Section 2.2, Eqs. 2-5)
+  target: next_power_minus_current_power
+  learning_rate: 0.045
+  max_leaf_nodes: 31
+  l2_regularization: 10.0
+  multiscale_steps: [2, 4, 8, 24]    # 30 min, 1 h, 2 h, 6 h trailing innovation & std
+  farm_tree_counts:
+    le_100mw: {max_iter: 350, min_samples_leaf: 100}
+    gt_100mw: {max_iter: 600, min_samples_leaf: 60}
+
+cascaded_gate:                       # Plane III back-end (Section 2.3, Eqs. 6-13)
+  d_max_pu: 0.12                     # Non-expansive single-step saturation bound
+  direction_modes:
+    - CorrectionDirection            # 1(delta_t >= 0)
+    - RiskDirection                  # pi_t^up
+    - AnchorDirection                # 1(p_A - p_t >= 0)
+
+convex_selection:                    # Plane IV (Sections 2.4-2.5, Eqs. 14-17)
+  validation_split_fraction: 0.5     # First half: early-stop/tree complexity; second half: gate calibration
+  eta_grid: [0.25, 0.50, 0.75, 1.00]
+  kappa_grid: [0.75, 1.00, 1.25, 1.50, 2.00]
+  scenario_weights:                  # lambda_s in Eq. (14)
+    Overall: 0.30
+    Normal: 0.20
+    HighVolatility: 0.25
+    ExtremeRamp: 0.25
+  mse_weight_fraction: 0.75
+  mae_weight_fraction: 0.25
+  denominator_floor_eps: 1.0e-8
+  min_subperiod_samples: 20
+  subperiods: 2                      # Full calibration half + 2 equal contiguous subperiods
+  guardrails:
+    overall_max_degradation: 0.0     # Non-inferior to composite lower-envelope benchmark
+    normal_min_improvement: 0.005    # >= 0.5% relative reduction over composite benchmark
+    ramp_up_max_degradation: 0.0025  # <= 0.25% relative increase on high-volatility upward ramps
+    ramp_down_max_degradation: 0.0025# <= 0.25% relative increase on high-volatility downward ramps
+  solver:
+    method: SLSQP
+    initial_points: [0.0, 0.25, 1.0]
+    maxiter: 150
+    ftol: 1.0e-9
+    feasibility_rel_tol: -1.0e-6     # (L - E) / max(L, 1e-8) >= -1e-6
+  three_tier_fallback:
+    try_temporal_eta_zero: true      # Tier 2: test eta = 0 if no eta > 0 configuration is feasible
+    zero_weight_anchor: true         # Tier 3: set w = 0 (exact return to p_A) if still infeasible
+
+bootstrap:
+  block_days: [1, 3, 7]
+  primary_block_days: 3
+  n_resamples: 2000

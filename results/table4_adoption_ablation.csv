@@ -1,0 +1,4 @@
+comparator_mechanism,wf1_comparator_feasible,wf1_proposed_feasible,wf1_imp_overall_pct,wf1_imp_normal_pct,wf1_imp_high_vol_pct,wf1_imp_extreme_pct,wf2_comparator_feasible,wf2_proposed_feasible,wf2_imp_overall_pct,wf2_imp_normal_pct,wf2_imp_high_vol_pct,wf2_imp_extreme_pct
+UngatedDirectPhysicalCandidate,NA,5/5,+0.42,-4.94,+2.94*,+3.64*,NA,5/5,-0.36,-1.47,+0.23,+0.32
+ScalarFixedProportionSelected,4/5,5/5,+0.97*,+3.35*,-0.38,-0.61,3/5,5/5,+0.98*,+1.22*,+0.86*,+1.12*
+UngatedFullCandidateAdoption,NA,5/5,+1.15*,+2.23*,+0.56,+0.28,NA,5/5,+0.38,+3.13*,-1.18,-1.55

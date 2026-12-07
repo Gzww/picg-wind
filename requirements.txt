@@ -1,0 +1,9 @@
+numpy>=1.23
+pandas>=1.5
+scipy>=1.9
+scikit-learn>=1.2
+pyyaml>=6.0
+pytest>=7.2
+# Optional independent interior-point solver cross-check (Section 3.1):
+# cvxpy>=1.4
+# clarabel>=0.6
