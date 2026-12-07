@@ -6,28 +6,42 @@
 > 本仓库为处于外审阶段论文的双盲匿名可复现性配套代码库（`Anonymous Authors, Under Review`）。全仓已严格剥离所有作者与机构标识，支持审稿人在本地环境一键运行数学不变量单元测试与四平面闭环仿真验证。  
 > *This repository serves as the double-blind anonymous reproducibility package for a manuscript currently under peer review. All author and institutional identifiers have been removed.*
 
+<p align="center">
+  <img src="docs/figures/fig_architecture_four_plane.png" width="92%" alt="Four-Plane Collaborative Architecture"/>
+</p>
+<p align="center">
+  <sub><b>图 1（对应论文图3）</b>　四平面协同超短期风电功率增量校正与仿射凸约束选参系统架构<br/>
+  <b>Fig. 1 (Manuscript Fig. 3)</b>　Four-plane collaborative system architecture for incremental wind power correction and convex parameter selection</sub>
+</p>
+
 ---
 
-## 1. 核心架构概览 / Four-Plane Collaborative Architecture
+## 1. 问题背景与核心机理 / Problem Motivation & Theoretical Mechanism
 
-针对已融合局地气象观测且参数锁定的存量超短期预测主干，在尖峰重尾风速分布下面临的**常态低通平滑偏置 / 平稳期气象湍流负迁移**与**高风险爬坡拐点反相过冲**双重矛盾，本软件包按论文**图3**的四平面架构实现端到端解耦治理：
+### 1.1 大气边界层因果表征与重尾频次—能量倒挂（论文第 1 章）
+风电场有功出力是近地大气边界层湍流场经风轮气动捕获与转动惯量滤波后的滞后随机响应。受边界层湍流间歇性与功率曲线爬坡段立方律非线性放大的共同支配，一步功率差分过程呈显著的**超高斯尖峰重尾特征**：占据绝大多数时段的常规平稳态仅承载较小比例的波动平方能量，而低频高波动与极端爬坡尾部却高度集聚了主体波动能量与全局 $L_2$ 损失梯度，导致单一全局损失下的端到端多变量建模难以兼顾常态低方差经济调节与爬坡低滞后安全跟踪。
 
-```text
-[Plane I : 多源因果输入与质控层 (Sec. 1.1 & Table 1)]
-   G1 (出力惯性与周期) + G2~G6 (平流/风切变/转向/动能通量/湍流脉动) + 二值可信度掩码 M_t
-          │
-          ├──► [Plane II : 冻结基础预测与状态感知平面 (Sec. 2.1)]
-          │       参数锁定安全锚点 p_A ∈ [0,1]、分层波动风险 (q_t, π_t^up)、观测质量 g_t^Q ≥ 0
-          │
-          ▼
-[Plane III : 同构双树物理增量与三级条件采用平面 (Sec. 2.2–2.3, Eqs. 2–13)]
-   同构时序树 c_t^T 与物理树 c_t^P ──► 反事实差分 I_phys = c_t^P - c_t^T (正交抵消共模树偏置)
-   ──► 第一级 κ 幅值解收缩 ──► 第二级 |δ_t| ≤ d_max 非扩张限幅 ──► 第三级四维风险—方向双线性采用门
-          ▲
-          │ 离线率定最优 (η*, κ*, mode*, w*) 或空可行域三级回退 w* = 0
-[Plane IV : 多时段复合基准仿射凸规划与分级安全回退平面 (Sec. 2.4–2.5, Eqs. 14–17)]
-   固定外层离散配置后 p_{t+1|t}(w) = p_A + z_t^T w 严格仿射化 ──► 多时段 MSE/MAE 紧致凸可行域全局寻优
-```
+<p align="center">
+  <img src="docs/figures/fig_problem_heavy_tail.png" width="96%" alt="Boundary-Layer Coupling and Heavy-Tailed Risk Inversion"/>
+</p>
+<p align="center">
+  <sub><b>图 2（对应论文图1）</b>　大气边界层因果观测窗与重尾差分分布下的频次—风险能量结构性倒挂机理<br/>
+  <b>Fig. 2 (Manuscript Fig. 1)</b>　Atmospheric boundary-layer causal filtration and structural inversion between sample probability mass and quadratic risk energy</sub>
+</p>
+
+### 1.2 反事实共模剥离、风险—方向解耦与仿射严格凸归约（论文第 2 章）
+围绕参数锁定的存量物理融合 Transformer 安全锚点 $p_A$，本方法分三步化解后置物理校准的核心矛盾：
+1. **同构对偶反事实差分（平面 III 前端）**：配对构建结构与分裂复杂度严格同构的时序参照树 $c_t^T$ 与物理感知树 $c_t^P$，借反事实差分 $I_{\mathrm{phys}} = c_t^P - c_t^T$ 正交抵消自回归共模树偏置，并经 $\kappa$ 幅值解收缩恢复极端爬坡响应深度；
+2. **风险—方向解耦有界门控（平面 III 后端）**：高波动状态概率 $q_t$ 并不等同于修正相位一致性；在 $|\delta_t| \le d_{\max}$ 非扩张硬饱和限幅基础上，构建四维风险—方向双线性采用门 $s_t(q_t, u_t; \boldsymbol{w})$，单独压低高风险爬坡拐点易超调分支的采用权重；
+3. **仿射严格凸归约与三级零退化回退（平面 IV）**：固定外层离散配置 $(\eta, \kappa, \text{mode})$ 后，非线性级联门控输出严格退化为四维权重的仿射函数 $p_{t+1|t}(\boldsymbol{w}) = p_A + \boldsymbol{z}_t^\top \boldsymbol{w}$，使多子时段复合基准 MSE/MAE 护栏交集构成紧致凸可行域 $\mathcal{F}_{\mathrm{convex}}$；当极端测风退化或分布偏移致 $\mathcal{F}_{\mathrm{convex}} = \varnothing$ 时，自动回退至零权重锚点 $\boldsymbol{w}^* = \boldsymbol{0}$，从数学结构上根除样本外负迁移。
+
+<p align="center">
+  <img src="docs/figures/fig_mechanism_principles.png" width="96%" alt="Counterfactual Isolation, Risk-Direction Plane, and Convex Feasible Set"/>
+</p>
+<p align="center">
+  <sub><b>图 3（对应论文图2）</b>　同构双树反事实物理增量剥离、风险—相位损益分区与分场景仿射凸可行域原理<br/>
+  <b>Fig. 3 (Manuscript Fig. 2)</b>　Principles of counterfactual twin-tree isolation, risk–phase gain/loss partitioning, and scenario-constrained convex governance</sub>
+</p>
 
 ---
 
@@ -49,7 +63,24 @@
 
 ---
 
-## 3. 30 秒快速验证指南 / 30-Second Reviewer Quickstart
+## 3. 多风场实证结果概览 / Multi-Farm Empirical Highlights
+
+在国家电网公开数据集全部 **6 座风电场（36～200 MW）** 上的渐进验证表明（详见 `results/table2..table5*.csv`）：
+- **打破常态—爬坡帕累托权衡**：单步在线推理耗时约 **15 ms**；主测试场站（WF1、WF2）整体配对 RMSE 较冻结物理融合锚点分别降低 **2.61%** 与 **2.09%**（整体 MAE 下降 **6.82%** 与 **6.27%**），较 66 维 `PatchTST` 与 `iTransformer` 分别降低 **7.46%～9.55%** 与 **31.92%～34.13%**；
+- **自适应镜像路由抑制高风险过冲**：离线凸规划无需人工启发式规则即可学得适配场站升降非对称特性的方向采用曲线，削减高风险区过冲负向亏损 **40.2%～55.8%**；
+- **跨季节与跨场站零重调零恶化**：汇总 6 座风电场（含多高度测风缺失逾半的 WF5）共 30 组独立试验，取得 **29 组正向改善、1 组安全回退、0 组性能恶化**。
+
+<p align="center">
+  <img src="docs/figures/fig_benchmark_highlights.png" width="94%" alt="Pareto Frontier, Mirror Branch Weights, and Generalization Forest Plot"/>
+</p>
+<p align="center">
+  <sub><b>图 4（对应论文图4、图6、图7）</b>　主测试场站常规—极端爬坡帕累托前沿突破、双分支非对称权重及跨季/跨场零重调泛化森林图<br/>
+  <b>Fig. 4 (Manuscript Figs. 4, 6, 7)</b>　Normal-vs-extreme-ramp RMSE Pareto frontier breakthroughs, learned asymmetric branch weights, and cross-regime generalization</sub>
+</p>
+
+---
+
+## 4. 30 秒快速验证指南 / 30-Second Reviewer Quickstart
 
 本仓库仅依赖标准科学计算栈（`numpy`, `pandas`, `scipy`, `scikit-learn`, `pyyaml`, `pytest`），无需 GPU 或下载 GB 级原始数据即可在数秒内完成数学定理核验与四平面闭环仿真：
 
@@ -71,7 +102,7 @@ python examples/quickstart_synthetic_demo.py
 
 ---
 
-## 4. 审稿期分级开源说明 / Peer-Review Staged Release Policy
+## 5. 审稿期分级开源说明 / Peer-Review Staged Release Policy
 
 为兼顾外审期间的**算法白盒可验证性**、**第三方数据集版权合规**以及**在研后续工作的知识产权保护**，本仓库按以下两阶段分级开放：
 
@@ -85,7 +116,7 @@ python examples/quickstart_synthetic_demo.py
 
 ---
 
-## 5. 引用格式 / Citation (Double-Blind Placeholder)
+## 6. 引用格式 / Citation (Double-Blind Placeholder)
 
 ```bibtex
 @article{anonymous2026picg,
